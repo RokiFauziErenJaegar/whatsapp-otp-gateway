@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roki WA Server — Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 24px; }
+    a { color: #60a5fa; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: 22px; display: flex; align-items: center; gap: 8px; }
+    .muted { color: #94a3b8; font-size: 13px; }
+    .btn { padding: 9px 16px; border: none; border-radius: 9px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: .15s; }
+    .btn-primary { background: #2563eb; color: #fff; } .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost { background: #1e293b; color: #cbd5e1; } .btn-ghost:hover { background: #334155; }
+    .btn-danger { background: #7f1d1d; color: #fecaca; } .btn-danger:hover { background: #991b1b; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+    /* Login */
+    #login { max-width: 380px; margin: 12vh auto 0; background: #1e293b; padding: 32px; border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+    #login h1 { justify-content: center; margin-bottom: 6px; }
+    #login p { text-align: center; margin-bottom: 22px; }
+    input { width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid #334155;
+      background: #0f172a; color: #e2e8f0; font-size: 14px; font-family: inherit; }
+    label { display: block; font-size: 12.5px; color: #94a3b8; margin: 0 0 6px 2px; }
+    .field { margin-bottom: 14px; }
+    /* Device cards */
+    .grid { display: grid; gap: 16px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 20px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .dev-name { font-size: 17px; font-weight: 600; }
+    .badge { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 4px 10px;
+      border-radius: 20px; background: #0f172a; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot.connected { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.qr { background: #eab308; box-shadow: 0 0 8px #eab308; }
+    .dot.connecting { background: #3b82f6; animation: pulse 1s infinite; }
+    .dot.disconnected { background: #ef4444; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    .meta { font-size: 13px; color: #94a3b8; margin-top: 6px; line-height: 1.7; }
+    .meta b { color: #e2e8f0; }
+    .tokenbox { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .tokenbox code { flex: 1; background: #0f172a; padding: 9px 12px; border-radius: 8px;
+      font-size: 12.5px; word-break: break-all; border: 1px solid #334155; }
+    .qrwrap { background: #fff; padding: 14px; border-radius: 12px; text-align: center; margin-top: 14px; }
+    .qrwrap img { width: 100%; max-width: 260px; }
+    .qrwrap p { color: #475569; font-size: 12.5px; margin-top: 8px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #16a34a; color: #fff; padding: 11px 20px; border-radius: 10px; font-size: 14px;
+      opacity: 0; transition: .25s; pointer-events: none; z-index: 50; }
+    .toast.show { opacity: 1; }
+    .toast.err { background: #dc2626; }
+    /* Test panel */
+    .test { background: #1e293b; border-radius: 14px; padding: 20px; margin-top: 22px; }
+    .test h2 { font-size: 16px; margin-bottom: 14px; }
+    .test .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .test textarea { width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid #334155;
+      background: #0f172a; color: #e2e8f0; font-size: 14px; font-family: inherit; }
+    .result { font-size: 12.5px; padding: 11px; border-radius: 9px; margin-top: 10px; white-space: pre-wrap;
+      word-break: break-word; display: none; }
+    .result.ok { background: #052e16; color: #4ade80; display: block; }
+    .result.err { background: #450a0a; color: #f87171; display: block; }
+    select { width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid #334155;
+      background: #0f172a; color: #e2e8f0; font-size: 14px; }
+    .empty { text-align: center; padding: 40px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login">
+    <h1>📱 Roki WA</h1>
+    <p class="muted">WhatsApp Gateway — alternatif Fonnte</p>
+    <div class="field">
+      <label>Password Admin</label>
+      <input type="password" id="pw" placeholder="Lihat di terminal / file .env" />
+    </div>
+    <button class="btn btn-primary" id="loginBtn" style="width:100%">Masuk</button>
+    <p class="result" id="loginErr"></p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="wrap hidden" id="app">
+    <header>
+      <div>
+        <h1>📱 Roki WA Server</h1>
+        <div class="muted">Kelola device & token WhatsApp untuk OTP banyak project</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary" id="addBtn">+ Tambah Device</button>
+        <button class="btn btn-ghost" id="logoutBtn">Keluar</button>
+      </div>
+    </header>
+
+    <div class="grid" id="devices"></div>
+
+    <!-- TEST KIRIM -->
+    <div class="test">
+      <h2>🧪 Test Kirim Pesan</h2>
+      <div class="row">
+        <select id="testDevice"></select>
+        <input type="text" id="testTarget" placeholder="Nomor tujuan (mis. 08123456789)" />
+        <textarea id="testMsg" rows="2" placeholder="Isi pesan">Kode OTP Anda: 123456</textarea>
+        <button class="btn btn-primary" id="testBtn">Kirim</button>
+      </div>
+      <div class="result" id="testResult"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let PW = localStorage.getItem('roki_pw') || '';
+
+    function toast(msg, isErr) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (isErr ? ' err' : '');
+      setTimeout(() => (t.className = 'toast'), 2200);
+    }
+
+    async function api(path, opts = {}) {
+      opts.headers = Object.assign({ 'Content-Type': 'application/json', 'x-admin-password': PW }, opts.headers || {});
+      const res = await fetch(path, opts);
+      if (res.status === 401) { showLogin(); throw new Error('unauthorized'); }
+      return res.json();
+    }
+
+    // ---- Login ----
+    function showLogin() { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); }
+    function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); refresh(); }
+
+    $('loginBtn').onclick = async () => {
+      const pw = $('pw').value.trim();
+      const res = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw }),
+      }).then((r) => r.json()).catch(() => ({ status: false }));
+      if (res.status) { PW = pw; localStorage.setItem('roki_pw', pw); showApp(); }
+      else { $('loginErr').className = 'result err'; $('loginErr').textContent = 'Password salah'; }
+    };
+    $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBtn').click(); });
+
+    $('logoutBtn').onclick = () => { localStorage.removeItem('roki_pw'); PW = ''; showLogin(); };
+
+    // ---- Device actions ----
+    $('addBtn').onclick = async () => {
+      const name = prompt('Nama device / project (mis. "Simpel Dinsos"):');
+      if (name === null) return;
+      await api('/api/devices', { method: 'POST', body: JSON.stringify({ name }) });
+      toast('Device dibuat — scan QR untuk menghubungkan');
+      refresh();
+    };
+
+    function statusLabel(s) {
+      return { connected: 'Terhubung', qr: 'Scan QR', connecting: 'Menghubungkan…', disconnected: 'Terputus' }[s] || s;
+    }
+
+    async function copyToken(token) {
+      try { await navigator.clipboard.writeText(token); toast('Token disalin'); }
+      catch { toast('Gagal menyalin', true); }
+    }
+    window.copyToken = copyToken;
+
+    async function regen(id) {
+      if (!confirm('Buat ulang token? Token lama langsung tidak berlaku di semua project.')) return;
+      await api('/api/devices/' + id + '/token', { method: 'POST' });
+      toast('Token diperbarui'); refresh();
+    }
+    async function restart(id) { await api('/api/devices/' + id + '/restart', { method: 'POST' }); toast('Device direstart'); refresh(); }
+    async function del(id) {
+      if (!confirm('Hapus device ini? Sesi WhatsApp akan logout.')) return;
+      await api('/api/devices/' + id, { method: 'DELETE' }); toast('Device dihapus'); refresh();
+    }
+    window.regen = regen; window.restart = restart; window.del = del;
+
+    // ---- Render ----
+    function render(devices) {
+      const wrap = $('devices');
+      if (!devices.length) {
+        wrap.innerHTML = '<div class="card empty">Belum ada device.<br>Klik <b>+ Tambah Device</b> untuk membuat token & scan QR.</div>';
+      } else {
+        wrap.innerHTML = devices.map((d) => `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div class="dev-name">${escapeHtml(d.name)}</div>
+                <div class="meta">
+                  ${d.number ? 'Nomor: <b>' + d.number + '</b><br>' : ''}
+                  Terkirim: <b>${d.messagesSent || 0}</b> pesan
+                </div>
+              </div>
+              <span class="badge"><span class="dot ${d.status}"></span>${statusLabel(d.status)}</span>
+            </div>
+
+            <div class="tokenbox">
+              <code>${d.token}</code>
+              <button class="btn btn-ghost btn-sm" onclick="copyToken('${d.token}')">Salin</button>
+            </div>
+
+            ${d.status === 'qr' && d.qr ? `
+              <div class="qrwrap">
+                <img src="${d.qr}" alt="QR" />
+                <p>WhatsApp HP → Perangkat Tertaut → Tautkan Perangkat</p>
+              </div>` : ''}
+
+            <div class="actions">
+              <button class="btn btn-ghost btn-sm" onclick="restart('${d.id}')">Restart</button>
+              <button class="btn btn-ghost btn-sm" onclick="regen('${d.id}')">Token Baru</button>
+              <button class="btn btn-danger btn-sm" onclick="del('${d.id}')">Hapus</button>
+            </div>
+          </div>`).join('');
+      }
+
+      // dropdown test
+      const sel = $('testDevice');
+      const prev = sel.value;
+      sel.innerHTML = devices.map((d) =>
+        `<option value="${d.token}">${escapeHtml(d.name)}${d.connected ? '' : ' (belum terhubung)'}</option>`).join('')
+        || '<option value="">— belum ada device —</option>';
+      if (prev) sel.value = prev;
+    }
+
+    function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+    async function refresh() {
+      try {
+        const res = await api('/api/devices');
+        if (res.status) render(res.devices);
+      } catch (_) {}
+    }
+
+    // ---- Test kirim ----
+    $('testBtn').onclick = async () => {
+      const token = $('testDevice').value;
+      const r = $('testResult');
+      if (!token) { r.className = 'result err'; r.textContent = 'Pilih device dulu'; return; }
+      const btn = $('testBtn'); btn.disabled = true; btn.textContent = 'Mengirim…';
+      try {
+        const res = await fetch('/send', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': token },
+          body: JSON.stringify({ target: $('testTarget').value, message: $('testMsg').value }),
+        });
+        const data = await res.json();
+        r.className = 'result ' + (data.status ? 'ok' : 'err');
+        r.textContent = JSON.stringify(data, null, 2);
+        refresh();
+      } catch (e) {
+        r.className = 'result err'; r.textContent = 'Error: ' + e.message;
+      } finally { btn.disabled = false; btn.textContent = 'Kirim'; }
+    };
+
+    // ---- Init ----
+    if (PW) showApp(); else showLogin();
+    setInterval(() => { if (!$('app').classList.contains('hidden')) refresh(); }, 3000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "roki-wa-server",
+  "version": "1.0.0",
+  "description": "Local WhatsApp gateway (Fonnte alternative) for sending OTP and notifications via REST API",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "gateway",
+    "otp",
+    "fonnte",
+    "baileys"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "baileys": "^6.7.18",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}
